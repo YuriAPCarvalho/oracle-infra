@@ -80,7 +80,12 @@ validate-prometheus:
 	docker run --rm --entrypoint promtool \
 		-v "$(CURDIR)/compose/prometheus:/etc/prometheus:ro" \
 		"$(PROMETHEUS_IMAGE)" \
-		check rules /etc/prometheus/rules/host-alerts.yml /etc/prometheus/rules/container-alerts.yml /etc/prometheus/rules/storage-alerts.yml
+		check rules /etc/prometheus/rules/host-alerts.yml /etc/prometheus/rules/container-alerts.yml /etc/prometheus/rules/storage-alerts.yml; \
+	echo "promtool test storage growth"; \
+	docker run --rm --network none --entrypoint promtool \
+		-v "$(CURDIR)/compose/prometheus:/etc/prometheus:ro" \
+		"$(PROMETHEUS_IMAGE)" \
+		test rules /etc/prometheus/tests/storage-growth.test.yml
 
 validate-grafana-dashboards:
 	@set -Eeuo pipefail; \

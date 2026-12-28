@@ -63,10 +63,11 @@ groups:
           summary: "R2 backup usage above 90% of soft cap"
           description: "infra_r2_bucket_bytes is {{ $value | humanizePercentage }} of soft max. Reduce keep or free objects before hitting free-tier 10GiB."
 
+      # Directory sizes are gauges. Compare snapshots so deletions are not counted as resets.
       - alert: BackupsGrowthAbnormal
         expr: |
           (
-            increase(infra_storage_dir_bytes{path="backups/full"}[2d])
+            infra_storage_dir_bytes{path="backups/full"}
             /
             clamp_min(infra_storage_dir_bytes{path="backups/full"} offset 2d, 1)
           ) > 2
@@ -81,7 +82,7 @@ groups:
       - alert: MinioDataGrowthAbnormal
         expr: |
           (
-            increase(infra_storage_dir_bytes{path="object-storage/minio"}[7d])
+            infra_storage_dir_bytes{path="object-storage/minio"}
             /
             clamp_min(infra_storage_dir_bytes{path="object-storage/minio"} offset 7d, 1)
           ) > 1.5
@@ -96,7 +97,7 @@ groups:
       - alert: PostgresDataGrowthAbnormal
         expr: |
           (
-            increase(infra_storage_dir_bytes{path="databases/postgres"}[7d])
+            infra_storage_dir_bytes{path="databases/postgres"}
             /
             clamp_min(infra_storage_dir_bytes{path="databases/postgres"} offset 7d, 1)
           ) > 1.5

@@ -1,0 +1,42 @@
+rule_files:
+  - ../rules/storage-alerts.yml
+evaluation_interval: 1h
+tests:
+  - name: Deletions and rewrites do not count as growth
+    interval: 1h
+    input_series:
+      - series: 'infra_storage_dir_bytes{path="object-storage/minio"}'
+        values: '100x12 99 100 99 100x160'
+      - series: 'infra_storage_dir_bytes{path="databases/postgres"}'
+        values: '100x12 99 100 99 100x160'
+      - series: 'infra_storage_dir_bytes{path="backups/full"}'
+        values: '100x12 99 100 99 100 99 100x36'
+    alert_rule_test:
+      - eval_time: 174h
+        alertname: MinioDataGrowthAbnormal
+        exp_alerts: []
+      - eval_time: 174h
+        alertname: PostgresDataGrowthAbnormal
+        exp_alerts: []
+      - eval_time: 49h
+        alertname: BackupsGrowthAbnormal
+        exp_alerts: []
+  - name: Sustained MinIO growth above 50 percent still fires after six hours
+    interval: 1h
+    input_series:
+      - series: 'infra_storage_dir_bytes{path="object-storage/minio"}'
+        values: '100x167 160x6'
+    alert_rule_test:
+      - eval_time: 173h
+        alertname: MinioDataGrowthAbnormal
+        exp_alerts: []
+      - eval_time: 174h
+        alertname: MinioDataGrowthAbnormal
+        exp_alerts:
+          - exp_labels:
+              path: object-storage/minio
+              severity: warning
+              layer: storage
+            exp_annotations:
+              summary: "MinIO data grew >50% in 7 days"
+              description: "object-storage/minio growth ratio 1.60."
