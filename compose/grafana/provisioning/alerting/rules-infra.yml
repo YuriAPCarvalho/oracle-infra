@@ -1,0 +1,670 @@
+# Regras do Prometheus sem Alertmanager, replicadas aqui para avisar no Discord.
+apiVersion: 1
+groups:
+- orgId: 1
+  name: host-critical
+  folder: Oracle Infra Alerts
+  interval: 1m
+  rules:
+  - uid: gf_host_disk_usage_critical
+    title: Host disk usage critical
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: |
+          (
+          (
+            100 - (
+              (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs",mountpoint="/"} * 100)
+              / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs",mountpoint="/"}
+            )
+          ) > 90
+          ) * 0 + 1
+        instant: true
+        range: false
+        refId: A
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: Error
+    for: 5m
+    annotations:
+      summary: Boot disk above 90%
+      description: Root filesystem usage above 90% for 5 minutes.
+    labels:
+      severity: critical
+      layer: host
+  - uid: gf_data_volume_disk_usage_critical
+    title: Data volume usage critical
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: |
+          (
+          (
+            100 - (
+              (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs",mountpoint="/opt/docker"} * 100)
+              / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs",mountpoint="/opt/docker"}
+            )
+          ) > 90
+          ) * 0 + 1
+        instant: true
+        range: false
+        refId: A
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: Error
+    for: 5m
+    annotations:
+      summary: /opt/docker above 90%
+      description: Block volume usage above 90% for 5 minutes.
+    labels:
+      severity: critical
+      layer: storage
+  - uid: gf_host_filesystem_avail_low
+    title: Filesystem free space low
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: |
+          (
+          node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs",mountpoint=~"/|/opt/docker"} < 2 * 1024 * 1024 * 1024
+          ) * 0 + 1
+        instant: true
+        range: false
+        refId: A
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: Error
+    for: 10m
+    annotations:
+      summary: Less than 2GiB free on {{ $labels.mountpoint }}
+      description: Free space below 2GiB for 10 minutes.
+    labels:
+      severity: critical
+      layer: storage
+  - uid: gf_host_memory_available_critical
+    title: Host memory critical
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: |
+          (
+          (
+            node_memory_MemAvailable_bytes
+            / node_memory_MemTotal_bytes
+          ) * 100 < 8
+          ) * 0 + 1
+        instant: true
+        range: false
+        refId: A
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: Error
+    for: 5m
+    annotations:
+      summary: Available memory below 8%
+      description: Host available memory under 8% for 5 minutes.
+    labels:
+      severity: critical
+      layer: host
+  - uid: gf_host_swap_usage_warning
+    title: Host swap usage
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: |
+          (
+          (
+            (node_memory_SwapTotal_bytes - node_memory_SwapFree_bytes)
+            / clamp_min(node_memory_SwapTotal_bytes, 1)
+          ) * 100 > 25
+          ) * 0 + 1
+        instant: true
+        range: false
+        refId: A
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: Error
+    for: 15m
+    annotations:
+      summary: Swap usage above 25%
+      description: Sustained swap usage for 15 minutes.
+    labels:
+      severity: warning
+      layer: host
+  - uid: gf_host_load_warning
+    title: Host load warning
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: |
+          (
+          node_load1 > 2
+          ) * 0 + 1
+        instant: true
+        range: false
+        refId: A
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: Error
+    for: 10m
+    annotations:
+      summary: Load above 2
+      description: 1m load above core count for 10 minutes.
+    labels:
+      severity: warning
+      layer: host
+  - uid: gf_host_load_critical
+    title: Host load critical
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: |
+          (
+          node_load1 > 4
+          ) * 0 + 1
+        instant: true
+        range: false
+        refId: A
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: Error
+    for: 5m
+    annotations:
+      summary: Load above 4
+      description: 1m load above 4 for 5 minutes.
+    labels:
+      severity: critical
+      layer: host
+  - uid: gf_host_inode_usage_warning
+    title: Host inode usage
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: |
+          (
+          (
+            100 - (
+              (node_filesystem_files_free{fstype!~"tmpfs|overlay|squashfs",mountpoint="/"} * 100)
+              / clamp_min(node_filesystem_files{fstype!~"tmpfs|overlay|squashfs",mountpoint="/"}, 1)
+            )
+          ) > 80
+          ) * 0 + 1
+        instant: true
+        range: false
+        refId: A
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: Error
+    for: 10m
+    annotations:
+      summary: Inode usage above 80%
+      description: Root inodes above 80% for 10 minutes.
+    labels:
+      severity: warning
+      layer: host
+- orgId: 1
+  name: container-health
+  folder: Oracle Infra Alerts
+  interval: 1m
+  rules:
+  - uid: gf_container_memory_high
+    title: Container memory high
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: |
+          (
+          (
+            container_memory_working_set_bytes{name=~".+",name!=""}
+            / clamp_min(container_spec_memory_limit_bytes{name=~".+",name!=""}, 1)
+          ) * 100 > 90
+          and container_spec_memory_limit_bytes{name=~".+",name!=""} > 0
+          ) * 0 + 1
+        instant: true
+        range: false
+        refId: A
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: Error
+    for: 15m
+    annotations:
+      summary: Container {{ $labels.name }} near memory limit
+      description: Above 90% of the memory limit for 15 minutes.
+    labels:
+      severity: warning
+      layer: container
+  - uid: gf_container_restarting
+    title: Container restarting
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: |
+          (
+          changes(container_start_time_seconds{name=~".+",name!=""}[15m]) > 2
+          ) * 0 + 1
+        instant: true
+        range: false
+        refId: A
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: Error
+    for: 5m
+    annotations:
+      summary: Container {{ $labels.name }} restarting
+      description: More than 2 starts in 15 minutes.
+    labels:
+      severity: warning
+      layer: container
+- orgId: 1
+  name: backup-growth
+  folder: Oracle Infra Alerts
+  interval: 1m
+  rules:
+  - uid: gf_backup_never_succeeded
+    title: Backup never succeeded
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: |
+          (
+          infra_backup_last_success_timestamp_seconds == 0 or absent(infra_backup_last_success_timestamp_seconds)
+          ) * 0 + 1
+        instant: true
+        range: false
+        refId: A
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: Error
+    for: 2h
+    annotations:
+      summary: No local backup success marker
+      description: Check cron and scripts/backup.sh.
+    labels:
+      severity: warning
+      layer: backup
+  - uid: gf_r2_backup_never_succeeded
+    title: R2 backup never succeeded
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: |
+          (
+          infra_r2_last_success_timestamp_seconds == 0 or absent(infra_r2_last_success_timestamp_seconds)
+          ) * 0 + 1
+        instant: true
+        range: false
+        refId: A
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: Error
+    for: 2h
+    annotations:
+      summary: No R2 backup success marker
+      description: Check the post-backup-r2 hook.
+    labels:
+      severity: warning
+      layer: backup
+  - uid: gf_backups_growth_abnormal
+    title: Backup directory growth
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: |
+          (
+          (
+            infra_storage_dir_bytes{path="backups/full"}
+            /
+            clamp_min(infra_storage_dir_bytes{path="backups/full"} offset 2d, 1)
+          ) > 2
+          ) * 0 + 1
+        instant: true
+        range: false
+        refId: A
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: Error
+    for: 1h
+    annotations:
+      summary: Backup directory grew more than 2x in 2 days
+      description: Check retention settings.
+    labels:
+      severity: warning
+      layer: backup
+  - uid: gf_minio_data_growth_abnormal
+    title: MinIO data growth
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: |
+          (
+          (
+            infra_storage_dir_bytes{path="object-storage/minio"}
+            /
+            clamp_min(infra_storage_dir_bytes{path="object-storage/minio"} offset 7d, 1)
+          ) > 1.5
+          ) * 0 + 1
+        instant: true
+        range: false
+        refId: A
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: Error
+    for: 6h
+    annotations:
+      summary: MinIO data grew more than 50% in 7 days
+      description: Check recent uploads.
+    labels:
+      severity: warning
+      layer: storage
+  - uid: gf_postgres_data_growth_abnormal
+    title: Postgres data growth
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        editorMode: code
+        expr: |
+          (
+          (
+            infra_storage_dir_bytes{path="databases/postgres"}
+            /
+            clamp_min(infra_storage_dir_bytes{path="databases/postgres"} offset 7d, 1)
+          ) > 1.5
+          ) * 0 + 1
+        instant: true
+        range: false
+        refId: A
+    - refId: C
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+    noDataState: OK
+    execErrState: Error
+    for: 6h
+    annotations:
+      summary: Postgres data grew more than 50% in 7 days
+      description: Check table and WAL growth.
+    labels:
+      severity: warning
+      layer: storage
