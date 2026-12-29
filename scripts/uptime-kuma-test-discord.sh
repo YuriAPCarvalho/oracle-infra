@@ -15,7 +15,8 @@ NOTIF_NAME="${1:-discord-infra}"
 
 require_command docker
 
-if ! docker ps --filter name=uptime-kuma --filter status=running -q | grep -q .; then
+kuma_running="$(docker ps --filter name=uptime-kuma --filter status=running -q)"
+if [[ -z "${kuma_running}" ]]; then
   die "uptime-kuma container is not running"
 fi
 

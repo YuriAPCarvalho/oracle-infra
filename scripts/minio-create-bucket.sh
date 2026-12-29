@@ -25,8 +25,8 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ -f "${ENV_FILE}" ]] || die "Missing ${ENV_FILE}"
-# shellcheck disable=SC1090
 set -a
+# shellcheck disable=SC1090
 source "${ENV_FILE}"
 set +a
 

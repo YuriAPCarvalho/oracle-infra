@@ -35,26 +35,7 @@ jobs:
           git diff --check
 
       - name: Validate compose files
-        run: |
-          set -Eeuo pipefail
-          pg_env="compose/postgres/.env"
-          if [[ ! -f "${pg_env}" ]]; then
-            cp compose/postgres/.env.example "${pg_env}"
-            echo 'POSTGRES_PASSWORD=placeholder-validate-only' >> "${pg_env}"
-          fi
-          gf_env="compose/grafana/.env"
-          if [[ ! -f "${gf_env}" ]]; then
-            cp compose/grafana/.env.example "${gf_env}"
-            {
-              echo 'SERVICE_HOST=grafana.chamaeu.app'
-              echo 'GF_SECURITY_ADMIN_USER=admin'
-              echo 'GF_SECURITY_ADMIN_PASSWORD=placeholder-validate-only'
-            } >> "${gf_env}"
-          fi
-          while IFS= read -r -d '' file; do
-            echo "Validating ${file}"
-            docker compose -f "${file}" config -q
-          done < <(find compose -name 'compose.yml' -print0)
+        run: bash scripts/validate-compose.sh
 
       - name: Validate Prometheus config and rules
         run: |

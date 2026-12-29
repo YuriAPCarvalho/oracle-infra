@@ -303,8 +303,9 @@ acquire_locks() {
   ok "Acquired git and service locks"
 }
 
+# Invoked from EXIT trap inside main; ShellCheck does not see that call.
+# shellcheck disable=SC2329
 release_locks() {
-  # Invoked from EXIT trap; ShellCheck may mark body unreachable.
   # shellcheck disable=SC2317
   if [[ -n "${SERVICE_LOCK_FD}" ]]; then
     flock -u "${SERVICE_LOCK_FD}" 2>/dev/null || true

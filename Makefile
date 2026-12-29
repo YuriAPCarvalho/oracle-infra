@@ -35,39 +35,7 @@ shellcheck:
 	shellcheck -x -P scripts bootstrap/*.sh scripts/*.sh scripts/lib/*.sh scripts/metrics/*.sh
 
 validate-compose:
-	@set -Eeuo pipefail; \
-	pg_env="compose/postgres/.env"; \
-	if [[ ! -f "$$pg_env" ]]; then \
-		cp compose/postgres/.env.example "$$pg_env"; \
-		printf '%s\n' 'POSTGRES_PASSWORD=placeholder-validate-only' >> "$$pg_env"; \
-	fi; \
-	minio_env="compose/minio/.env"; \
-	if [[ ! -f "$$minio_env" ]]; then \
-		cp compose/minio/.env.example "$$minio_env"; \
-		printf '%s\n' 'MINIO_ROOT_PASSWORD=placeholder-validate-only' >> "$$minio_env"; \
-	fi; \
-	gf_env="compose/grafana/.env"; \
-	if [[ ! -f "$$gf_env" ]]; then \
-		cp compose/grafana/.env.example "$$gf_env"; \
-		printf '%s\n' \
-			'SERVICE_HOST=grafana.chamaeu.app' \
-			'GF_SECURITY_ADMIN_USER=admin' \
-			'GF_SECURITY_ADMIN_PASSWORD=placeholder-validate-only' \
-			>> "$$gf_env"; \
-	fi; \
-	for file in compose/*/compose.yml; do \
-		echo "Validating $$file"; \
-		docker compose -f "$$file" config -q; \
-	done; \
-	template_env="templates/docker-service/.env"; \
-	trap 'rm -f "$$template_env"' EXIT; \
-	printf '%s\n' \
-		'SERVICE_NAME=template-service' \
-		'SERVICE_IMAGE=busybox:latest' \
-		'SERVICE_HOST=template.local' \
-		'SERVICE_PORT=8080' > "$$template_env"; \
-	echo "Validating templates/docker-service/compose.yml"; \
-	docker compose -f templates/docker-service/compose.yml config -q
+	bash scripts/validate-compose.sh
 
 validate-prometheus:
 	@set -Eeuo pipefail; \

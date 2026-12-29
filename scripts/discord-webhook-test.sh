@@ -12,7 +12,7 @@ ENV_FILE="${PROJECT_ROOT}/compose/uptime-kuma/.env"
 MESSAGE="${1:-Oracle VPS webhook test OK}"
 
 load_env() {
-  local line key value
+  local line value
   [[ -f "${ENV_FILE}" ]] || die "Missing ${ENV_FILE}"
   while IFS= read -r line || [[ -n "${line}" ]]; do
     line="${line%$'\r'}"

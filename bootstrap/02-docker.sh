@@ -38,7 +38,7 @@ curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
 chmod a+r /etc/apt/keyrings/docker.asc
 
 ARCH="$(dpkg --print-architecture)"
-# shellcheck source=/etc/os-release
+# shellcheck disable=SC1091
 source /etc/os-release
 CODENAME="${VERSION_CODENAME}"
 

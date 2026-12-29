@@ -30,7 +30,8 @@ sqlite_exec() {
 
 section "Uptime Kuma — verify notifications"
 
-if docker ps --filter name=uptime-kuma --filter status=running -q | grep -q .; then
+kuma_running="$(docker ps --filter name=uptime-kuma --filter status=running -q)"
+if [[ -n "${kuma_running}" ]]; then
   ok "container uptime-kuma is running"
 else
   warn "container uptime-kuma is not running"

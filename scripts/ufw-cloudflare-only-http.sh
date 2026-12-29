@@ -76,7 +76,8 @@ while read -r cidr; do
   ufw allow from "${cidr}" to any port 443 proto tcp comment 'Cloudflare HTTPS'
 done <"${TMP}/ips-v6"
 
-ufw status | grep -q '22/tcp' || ufw limit 22/tcp comment 'SSH'
+ufw_status="$(ufw status)"
+grep -q '22/tcp' <<< "${ufw_status}" || ufw limit 22/tcp comment 'SSH'
 ufw --force enable >/dev/null
 
 apply_docker_user_v4() {

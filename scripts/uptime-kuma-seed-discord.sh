@@ -27,7 +27,7 @@ if [[ -n "${KUMA_MONITOR_NAMES:-}" ]]; then
   for name in "${MONITOR_NAMES[@]}"; do
     name="${name#"${name%%[![:space:]]*}"}"
     name="${name%"${name##*[![:space:]]}"}"
-    MONITOR_NAMES[$i]="${name}"
+    MONITOR_NAMES[i]="${name}"
     i=$((i + 1))
   done
 else

@@ -52,8 +52,8 @@ for attempt in {1..45}; do
       http://cadvisor:8080/metrics 2>/dev/null || true
   )"
 
-  if printf '%s\n' "${metrics}" | grep -q 'container_memory_working_set_bytes' &&
-    printf '%s\n' "${metrics}" | grep -E 'name="(traefik|portainer|dozzle|uptime-kuma)"' >/dev/null; then
+  if grep -q 'container_memory_working_set_bytes' <<< "${metrics}" &&
+    grep -E 'name="(traefik|portainer|dozzle|uptime-kuma)"' <<< "${metrics}" >/dev/null; then
     echo "cAdvisor está expondo métricas dos containers vizinhos."
     break
   fi
